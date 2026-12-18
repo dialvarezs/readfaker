@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Improvements
+
+- Add `--quantity` to set the amount of sequence as mean depth (e.g. `50x`) or bases (e.g. `1.5G`), instead of a number of reads.
+
 ## 0.4.0 - 2026-11-23
 
 ### Improvements

@@ -4,6 +4,8 @@ use console::style;
 use std::fmt::Display;
 use std::path::PathBuf;
 
+use crate::utils::Quantity;
+
 fn get_styles() -> Styles {
     Styles::styled()
         .header(AnsiColor::Cyan.on_default() | Effects::BOLD)
@@ -36,6 +38,16 @@ pub struct Cli {
     /// Number of reads to generate
     #[arg(short = 'n', long, default_value = "100000")]
     pub num_reads: usize,
+
+    /// Amount of sequence to generate instead of a number of reads: mean depth over
+    /// the whole reference (e.g. 50x) or bases (e.g. 1.5G, 500M, 250K, 250000)
+    #[arg(
+        short = 'q',
+        long,
+        value_name = "QUANTITY",
+        conflicts_with = "num_reads"
+    )]
+    pub quantity: Option<Quantity>,
 
     /// Relative abundance of each reference sequence (TSV: sequence id, abundance).
     /// Sequences are picked in proportion to length times abundance

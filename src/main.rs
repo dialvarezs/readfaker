@@ -26,11 +26,14 @@ fn main() -> Result<()> {
             fmt::param_aligned("Output", 16),
             cli.output.display()
         );
-        eprintln!(
-            "{}: {}",
-            fmt::param_aligned("Number of reads", 16),
-            cli.num_reads
-        );
+        match cli.quantity {
+            Some(quantity) => eprintln!("{}: {:?}", fmt::param_aligned("Quantity", 16), quantity),
+            None => eprintln!(
+                "{}: {}",
+                fmt::param_aligned("Number of reads", 16),
+                cli.num_reads
+            ),
+        }
         if let Some(abundance) = &cli.abundance {
             eprintln!(
                 "{}: {}",
@@ -68,8 +71,17 @@ fn main() -> Result<()> {
         eprintln!();
     }
 
+    let reference = FastaReader::read(&cli.reference)?;
+    let reference_len: u64 = reference.iter().map(|r| r.sequence.len() as u64).sum();
+    let target_bases = cli.quantity.map(|q| q.bases(reference_len));
+    // Stop after enough reads, or once the output reaches the target number of bases
+    let done = |reads: usize, bases: u64| match target_bases {
+        Some(target) => bases >= target,
+        None => reads >= cli.num_reads,
+    };
+
     let mut generator = ReadGenerator::new(
-        FastaReader::read(&cli.reference)?,
+        reference,
         length_model,
         quality_model,
         error_model,
@@ -92,7 +104,10 @@ fn main() -> Result<()> {
     if cli.verbose {
         eprintln!(
             "{}",
-            fmt::progress(format!("Generating {} reads...", cli.num_reads))
+            fmt::progress(match target_bases {
+                Some(bases) => format!("Generating {bases} bases..."),
+                None => format!("Generating {} reads...", cli.num_reads),
+            })
         );
     }
 
@@ -102,8 +117,11 @@ fn main() -> Result<()> {
             let origin_prefix = format!("{ORIGIN_TAG}:Z:");
             let mut writer =
                 BamWriter::new(&cli.output, cli.compression_threads, compression_level)?;
-            for _ in 0..cli.num_reads {
+            let (mut reads, mut bases) = (0, 0);
+            while !done(reads, bases) {
                 let read = generator.generate_read()?;
+                reads += 1;
+                bases += read.sequence().len() as u64;
                 let name = std::str::from_utf8(read.name()).expect("UUID should be valid UTF-8");
                 let origin = read
                     .description()
@@ -118,8 +136,11 @@ fn main() -> Result<()> {
             // Default to FASTQ for all other extensions
             let mut writer =
                 FastqWriter::new(&cli.output, cli.compression_threads, compression_level)?;
-            for _ in 0..cli.num_reads {
+            let (mut reads, mut bases) = (0, 0);
+            while !done(reads, bases) {
                 let mut read = generator.generate_read()?;
+                reads += 1;
+                bases += read.sequence().len() as u64;
                 if cli.no_origin {
                     read.description_mut().clear();
                 }

@@ -55,6 +55,7 @@ readfaker -r <reference> -i <input> -o <output> -n <num_reads>
 ### Optional Arguments
 
 - `-n, --num-reads <N>` - Number of reads to generate (default: 100000)
+- `-q, --quantity <QUANTITY>` - Amount of sequence to generate instead of a number of reads: mean depth over the whole reference (e.g. `50x`) or bases (e.g. `1.5G`, `500M`, `250K`, `250000`). Reads are generated until the output reaches it. Can't be used with `-n`
 - `-a, --abundance <TSV>` - Relative abundance of each reference sequence (see [Abundance](#abundance))
 - `-s, --seed <N>` - Random seed for reproducibility (read names included)
 - `--compression-threads <N>` - Number of compression threads for output (default: 4, use 0 to detect them automatically)
@@ -77,6 +78,9 @@ readfaker -r <reference> -i <input> -o <output> -n <num_reads>
 ```bash
 # Generate 10000 reads with verbose output
 readfaker -r genome.fasta -i real_reads.fastq.gz -o simulated_reads.fastq.gz -n 10000 -v
+
+# Generate 30x mean depth over the reference
+readfaker -r genome.fasta -i real_reads.fastq.gz -o simulated_reads.fastq.gz -q 30x
 
 # Generate reproducible reads with a fixed seed
 readfaker -r genome.fasta -i real_reads.fastq -o simulated_reads.fastq -s 42
